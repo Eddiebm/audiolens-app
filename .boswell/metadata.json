@@ -1,0 +1,27 @@
+{
+  "repo": "audiolens-app",
+  "run_at": "2026-05-23 07:10",
+  "stack": [
+    "Anthropic",
+    "Google AI",
+    "Next.js",
+    "OpenAI",
+    "React",
+    "Redis",
+    "Vercel"
+  ],
+  "env_vars_found": [
+    "NEXT_PUBLIC_DEFAULT_ANALYZE_MODE",
+    "NEXT_PUBLIC_SITE_URL",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_MODEL",
+    "OPENROUTER_TRANSCRIBE_MODEL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "UPSTASH_REDIS_REST_URL"
+  ],
+  "secret_warnings_count": 0,
+  "leak_findings": [],
+  "files_scanned": 61,
+  "cost_usd": 0.2429
+}
