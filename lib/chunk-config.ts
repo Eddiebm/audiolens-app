@@ -11,4 +11,4 @@ export const CHUNK_TARGET_SECONDS = 75;
 export const RECORDER_TIMESLICE_MS = CHUNK_TARGET_SECONDS * 1000;
 
 /** Skip full-file decode splitting above this (browser memory) */
-export const CLIENT_DECODE_MAX_BYTES = 12 * 1024 * 1024;
+export const CLIENT_DECODE_MAX_BYTES = 50 * 1024 * 1024;

@@ -65,8 +65,8 @@ export function segmentsFromTimesliceBlobs(
 export async function splitFileBlobIntoSegments(file: Blob): Promise<AudioSegment[]> {
   if (file.size > CLIENT_DECODE_MAX_BYTES) {
     throw new Error(
-      `File is too large to split in the browser (${(file.size / 1024 / 1024).toFixed(1)} MB). ` +
-        "Use tab capture for long YouTube videos, or upload a shorter clip."
+      `File is too large to process in the browser (${(file.size / 1024 / 1024).toFixed(1)} MB — limit is 50 MB). ` +
+        "Split it into shorter clips, or use tab capture to record directly."
     );
   }
 

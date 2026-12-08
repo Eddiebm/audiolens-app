@@ -57,7 +57,7 @@ type CaptureKind = "mic" | "display" | null;
 type PreflightState = "idle" | "testing" | "ok" | "fail";
 
 const ACCEPT =
-  "audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/wav,audio/webm,.mp3,.m4a,.wav,.webm";
+  "audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/wav,audio/webm,video/mp4,video/webm,video/quicktime,video/x-matroska,.mp3,.m4a,.wav,.webm,.mp4,.mov,.mkv";
 
 const PRESET_LABELS: Record<AnalysisPresetId, string> = {
   default: "Default",
@@ -724,14 +724,18 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
         return;
       }
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
+        video: { displaySurface: "browser" },
         audio: { echoCancellation: false, noiseSuppression: false },
+        // @ts-ignore – Chrome-only hints
+        surfaceSwitching: "include",
+        selfBrowserSurface: "include",
+        systemAudio: "exclude",
       });
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0) {
         stream.getTracks().forEach((t) => t.stop());
         setPreflight("fail");
-        setError('No tab audio — enable "Share tab audio" in the picker.');
+        setError('No tab audio — tick "Share tab audio" in the Chrome picker.');
         return;
       }
       stream.getVideoTracks().forEach((t) => t.stop());
@@ -812,19 +816,23 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
 
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
+        video: { displaySurface: "browser" },
         audio: {
           echoCancellation: false,
           noiseSuppression: false,
           sampleRate: 44100,
         },
+        // @ts-ignore – Chrome-only hints
+        surfaceSwitching: "include",
+        selfBrowserSurface: "include",
+        systemAudio: "exclude",
       });
 
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0) {
         stream.getTracks().forEach((t) => t.stop());
         setError(
-          'No audio shared. Pick the playing tab and enable "Share tab audio".'
+          'No audio shared. Pick your YouTube tab and tick "Share tab audio".'
         );
         return;
       }
@@ -949,79 +957,88 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
           <h2 className="text-sm font-medium text-zinc-300">
             Capture YouTube tab audio
           </h2>
-          <p className="mt-1 text-xs text-zinc-600">
-            Isolated capture — only audio from the tab you select. Room noise and other apps
-            are not recorded.
-          </p>
-          <ol className="mt-4 space-y-1 text-xs text-zinc-600 list-decimal pl-4">
-            <li>Open your video in a YouTube tab (Chrome or Edge)</li>
-            <li>Click below and share that tab — enable Share tab audio</li>
-            <li>Never pick Entire screen or a Window</li>
-          </ol>
-          <p className="mx-auto mt-4 max-w-lg text-center text-xs text-zinc-500">
-            The browser picker may still show screen options — we reject Entire
-            Screen and Window after you choose. Recording auto-stops when the
-            video ends (silence detected) or when you stop. Up to 2 hours.
-          </p>
-          <p className="mx-auto mt-3 max-w-lg text-center text-xs text-zinc-500">
-            Not YouTube?{" "}
-            <a href="/analyze" className="text-zinc-400 underline hover:text-zinc-200">
-              Use Analyze audio
-            </a>{" "}
-            for any other source.
-          </p>
-          <div className="mt-5 flex items-center gap-3 border-t border-white/[0.07] pt-5">
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-zinc-400">
-              <input
-                type="checkbox"
-                checked={fastListen}
-                onChange={(e) => setFastListen(e.target.checked)}
-                disabled={isBusy}
-                className="h-3.5 w-3.5 rounded-sm border-white/20 bg-black accent-white"
-              />
-              Transcript only
-            </label>
-            <span className="text-xs text-zinc-700">
-              {fastListen ? "Play at 1.5×–2× for faster capture" : "Skip AI analysis — faster and cheaper"}
-            </span>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {!isCapturing ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void startDisplayCapture()}
-                  disabled={loading}
-                  className="inline-flex h-10 items-center justify-center rounded bg-white px-6 text-sm font-semibold text-black transition hover:bg-zinc-100 disabled:opacity-30"
-                >
-                  Capture YouTube tab
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void runPreflightTest()}
-                  disabled={isBusy}
-                  className="inline-flex h-10 items-center rounded border border-white/10 px-4 text-sm text-zinc-600 hover:border-white/20 hover:text-zinc-400 disabled:opacity-30"
-                >
-                  {preflight === "testing" ? "Testing (5s)…" : "Test audio (5s)"}
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={stopCapture}
-                className="inline-flex h-10 items-center justify-center rounded bg-red-600 px-6 text-sm font-semibold text-white hover:bg-red-500"
-              >
-                Stop & analyze
-              </button>
-            )}
-            {preflight === "ok" && <span className="text-xs text-zinc-400">Audio OK</span>}
-            {preflight === "fail" && <span className="text-xs text-zinc-600">Test failed</span>}
-          </div>
-          {isCapturing && (
-            <p className="mt-4 font-mono text-xl tabular-nums text-white">
-              {formatElapsed(elapsedSec)}
-              <span className="ml-3 text-xs font-sans text-zinc-600">~{estChunks} chunk{estChunks === 1 ? "" : "s"}</span>
+          {safari ? (
+            <p className="mt-3 text-xs text-zinc-500">
+              Tab capture isn&apos;t supported in Safari. Paste a YouTube URL above for
+              instant caption-based analysis, or open this page in Chrome to record tab audio.
             </p>
+          ) : (
+            <>
+              <p className="mt-1 text-xs text-zinc-600">
+                Isolated capture — only audio from the tab you select. Room noise and other apps
+                are not recorded.
+              </p>
+              <ol className="mt-4 space-y-1 text-xs text-zinc-600 list-decimal pl-4">
+                <li>Open your video in a YouTube tab (Chrome or Edge)</li>
+                <li>Click below and share that tab — enable Share tab audio</li>
+                <li>Never pick Entire screen or a Window</li>
+              </ol>
+              <p className="mx-auto mt-4 max-w-lg text-center text-xs text-zinc-500">
+                The browser picker may still show screen options — we reject Entire
+                Screen and Window after you choose. Recording auto-stops when the
+                video ends (silence detected) or when you stop. Up to 2 hours.
+              </p>
+              <p className="mx-auto mt-3 max-w-lg text-center text-xs text-zinc-500">
+                Not YouTube?{" "}
+                <a href="/analyze" className="text-zinc-400 underline hover:text-zinc-200">
+                  Use Analyze audio
+                </a>{" "}
+                for any other source.
+              </p>
+              <div className="mt-5 flex items-center gap-3 border-t border-white/[0.07] pt-5">
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-zinc-400">
+                  <input
+                    type="checkbox"
+                    checked={fastListen}
+                    onChange={(e) => setFastListen(e.target.checked)}
+                    disabled={isBusy}
+                    className="h-3.5 w-3.5 rounded-sm border-white/20 bg-black accent-white"
+                  />
+                  Transcript only
+                </label>
+                <span className="text-xs text-zinc-700">
+                  {fastListen ? "Play at 1.5×–2× for faster capture" : "Skip AI analysis — faster and cheaper"}
+                </span>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {!isCapturing ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void startDisplayCapture()}
+                      disabled={loading}
+                      className="inline-flex h-10 items-center justify-center rounded bg-white px-6 text-sm font-semibold text-black transition hover:bg-zinc-100 disabled:opacity-30"
+                    >
+                      Capture YouTube tab
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void runPreflightTest()}
+                      disabled={isBusy}
+                      className="inline-flex h-10 items-center rounded border border-white/10 px-4 text-sm text-zinc-600 hover:border-white/20 hover:text-zinc-400 disabled:opacity-30"
+                    >
+                      {preflight === "testing" ? "Testing (5s)…" : "Test audio (5s)"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopCapture}
+                    className="inline-flex h-10 items-center justify-center rounded bg-red-600 px-6 text-sm font-semibold text-white hover:bg-red-500"
+                  >
+                    Stop & analyze
+                  </button>
+                )}
+              {preflight === "ok" && <span className="text-xs text-zinc-400">Audio OK</span>}
+              {preflight === "fail" && <span className="text-xs text-zinc-600">Test failed</span>}
+              </div>
+              {isCapturing && (
+                <p className="mt-4 font-mono text-xl tabular-nums text-white">
+                  {formatElapsed(elapsedSec)}
+                  <span className="ml-3 text-xs font-sans text-zinc-600">~{estChunks} chunk{estChunks === 1 ? "" : "s"}</span>
+                </p>
+              )}
+            </>
           )}
         </section>
       ) : null}
@@ -1030,7 +1047,7 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
         <section className="border border-white/[0.07] p-6">
           {!youtubeMode && (
             <p className="mb-6 text-xs text-zinc-600">
-              mp3, m4a, wav, or webm — long captures split into ~75s chunks.
+              mp3, m4a, wav, webm, mp4, mov — audio extracted automatically. Long files split into ~75s chunks.
             </p>
           )}
 
@@ -1086,22 +1103,26 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
                 >
                   Record from mic
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void runPreflightTest()}
-                  disabled={isBusy}
-                  className="inline-flex items-center justify-center rounded border border-white/10 px-5 py-2 text-sm text-zinc-600 hover:border-white/20 hover:text-zinc-400 disabled:opacity-30"
-                >
-                  Test tab audio (5s)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void startDisplayCapture()}
-                  disabled={loading}
-                  className="inline-flex items-center justify-center rounded border border-white/20 px-5 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/40 hover:text-white disabled:opacity-30"
-                >
-                  Capture tab / screen audio
-                </button>
+                {!safari && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void runPreflightTest()}
+                      disabled={isBusy}
+                      className="inline-flex items-center justify-center rounded border border-white/10 px-5 py-2 text-sm text-zinc-600 hover:border-white/20 hover:text-zinc-400 disabled:opacity-30"
+                    >
+                      Test tab audio (5s)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void startDisplayCapture()}
+                      disabled={loading}
+                      className="inline-flex items-center justify-center rounded border border-white/20 px-5 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/40 hover:text-white disabled:opacity-30"
+                    >
+                      Capture tab / screen audio
+                    </button>
+                  </>
+                )}
               </>
             )}
             {!isCapturing && (
@@ -1169,8 +1190,12 @@ export function AudioProcessor({ mode = "full" }: AudioProcessorProps) {
             <p className="mt-2 text-sm text-amber-200">{autoStopReason}</p>
           )}
           {safari && (
-            <p className="mt-3 text-xs text-amber-200/90">
-              Safari has limited tab audio — use Chrome or Edge.
+            <p className="mt-3 text-xs text-zinc-500">
+              Tab capture isn&apos;t supported in Safari. Upload a file, record from mic, or{" "}
+              <a href="/youtube" className="underline hover:text-zinc-300">
+                paste a YouTube URL
+              </a>{" "}
+              — or open this page in Chrome for full capture support.
             </p>
           )}
 
